@@ -1,0 +1,33 @@
+Sample Detector Test Bench - Pipeline Flow View Update
+=====================================================
+
+Updated file:
+- Forms/SampleDetectorTestForm.cs
+
+What changed:
+- The right-side preview panel no longer dumps all debug PNGs as an unordered grid.
+- The selected image diagnostics are now grouped as a top-to-bottom CV pipeline flow.
+- Each stage card explains:
+  - what that stage does,
+  - when that stage needs tuning,
+  - which detector parameters/features are most relevant,
+  - which debug images belong to that stage,
+  - related structured diagnostic steps and best candidate scores when available.
+
+New flow stages:
+0. Input image / detection source
+1. Preprocessing: threshold + cleanup
+2. Candidate extraction + contour scoring
+3. Fallback search when contour detection is weak
+4. Selected polygon + local refinement
+5. Final sample mask + TSV ROI
+
+Why this helps:
+- If threshold/cleaned masks are wrong, tune preprocessing.
+- If candidate overlay contains the correct sample but another blob wins, tune scoring/preset weights.
+- If contour detection is weak but the sample is visible, tune fallback and structural scoring.
+- If the green box is close but too large/small, tune refinement, edge snap, and padding.
+- If TSV/sample denominator is wrong, tune final polygon/TSV settings.
+
+Build note:
+- This environment does not include the .NET SDK, so please open in Visual Studio and build once.

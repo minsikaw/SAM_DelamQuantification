@@ -1,0 +1,11 @@
+Fix applied after Visual Studio reported CS1039/CS1010 unterminated string literal errors in MainForm.cs.
+
+Root cause:
+A few MessageBox/status strings were accidentally written across physical source-code lines instead of using escaped CRLF sequences. C# interpreted this as broken string literals, which cascaded into many unrelated-looking errors such as ROI/P0 not found.
+
+Fixed locations:
+- MainForm.cs around the scan completion message: Linked detection images line now uses \r\n.
+- MainForm.cs around the auto ROI accepted message: confidence message now uses \r\n inside the interpolated string.
+- MainForm.cs around ROI error message: error message now uses \r\n inside the string.
+
+No UI layout behavior was intentionally changed in this patch.

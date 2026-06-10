@@ -1,0 +1,53 @@
+Delamination Analysis Review Overlay + Logging Update
+====================================================
+
+Implemented changes
+-------------------
+1. DelamAnalysisReviewForm remains designer-editable:
+   - Added designer-owned controls:
+     - lblPreviewHint
+     - btnOpenOverlay
+   - Existing details panel and card panel remain in the Designer file.
+   - Sample cards are still runtime instances, but the card UI itself is designer-owned through DelamAnalysisCardControl.Designer.cs.
+
+2. Double-click overlay preview:
+   - Double-click a delamination analysis card to open the selected sample overlay preview.
+   - The preview is rendered only for the clicked/selected sample.
+   - Also added an explicit "Open overlay" button for the selected sample.
+
+3. New DelamAnalysisOverlayPreviewForm:
+   - Designer-editable form with PictureBox preview, title/subtitle labels, details panel, and close button.
+   - Mask-based analysis preview:
+     - raw image background
+     - red delamination mask overlay
+     - sample ROI outline
+     - TSV ROI outline
+     - stored delam/pass-fail stats box
+   - Color-range analysis preview:
+     - uses the saved project color range
+     - renders red color-match overlay for the selected/clicked sample
+     - uses stored ROI geometry from the analysis result
+
+4. Logging added to the Analyse Delam workflow:
+   - MainForm logs analysis request, sample count, method selection, color-settings availability, per-sample progress, final summary, and review-form opening.
+   - DelamAnalysisService logs per-sample start, ROI source resolution, success/failure, delam percentages, and final decision.
+   - DelamAnalysisStore logs analysis JSON load/save.
+   - DelamAnalysisReviewForm logs manual PASS/FAIL selections and overlay-preview opening.
+   - DelamAnalysisOverlayPreviewForm logs preview rendering and preview failures.
+
+Files changed
+-------------
+- Forms/DelamAnalysisCardControl.cs
+- Forms/DelamAnalysisReviewForm.cs
+- Forms/DelamAnalysisReviewForm.Designer.cs
+- Forms/DelamAnalysisOverlayPreviewForm.cs
+- Forms/DelamAnalysisOverlayPreviewForm.Designer.cs
+- Services/DelamAnalysisService.cs
+- Services/DelamAnalysisStore.cs
+- MainForm.cs
+
+Notes
+-----
+- Annotated/export PNG behavior is unchanged: export still reads stored analysis results.
+- The overlay preview is intentionally on-demand only, so the analysis review form does not preload every mask overlay and waste memory.
+- A Visual Studio build should be run locally because this environment does not include dotnet/MSBuild.

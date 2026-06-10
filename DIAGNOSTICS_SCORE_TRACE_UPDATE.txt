@@ -1,0 +1,30 @@
+SampleDetectionDiagnosticsForm update
+====================================
+
+Added a structured detector trace so the diagnostics form can show CV candidate polygons/rectangles stage-by-stage.
+
+Main changes:
+- Services/SamDetectionTypes.cs
+  - SamDetectionResult now includes Diagnostics.
+  - Added SamDetectionDiagnostics, SamDetectionStep, and SamDetectionCandidateSnapshot.
+
+- Services/SamSampleDetector.cs
+  - Records preprocessing, contour candidate scoring, fallback candidates, refinement stages, and final sample mask polygon.
+  - Each candidate snapshot includes candidate ID, rank, score, rectangle, polygon points, status, source and metrics.
+  - Selected candidate is tracked through projection refinement, preset-window snap, edge snap, final rectangle and final polygon.
+
+- Services/Tsvcropper.cs
+  - Preserves classical detector diagnostics if the prototype/template fallback is used.
+  - Adds the template fallback as an explicit trace step.
+
+- Forms/SampleDetectionDiagnosticsForm.cs / .Designer.cs
+  - Converted this form to a designer-editable split layout.
+  - Left side: debug image cards.
+  - Right side: tabs for Candidate scores, Score trend, and Log.
+  - Candidate scores tab shows ordered detector steps and per-polygon/rectangle scores.
+  - Score trend tab draws a built-in GDI+ plot with x-axis = detector step and y-axis = score.
+  - Export package now includes candidate_scores.csv and structuredDiagnostics in diagnostics_metadata.json.
+
+Notes:
+- Dynamic image cards and the plot are still generated in code because they depend on runtime diagnostic data.
+- No external charting package was added; the plot is drawn directly on a normal WinForms Panel, so the form remains easy to open in Visual Studio Designer.

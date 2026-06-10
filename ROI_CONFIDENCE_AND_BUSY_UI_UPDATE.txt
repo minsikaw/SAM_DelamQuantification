@@ -1,0 +1,42 @@
+ROI confidence + active ROI semantics update
+==========================================
+
+Implemented changes:
+
+1. Active ROI rule fixed
+   - Latest auto-detected ROI is now the default active ROI.
+   - Saved auto-reviewed rectangles no longer freeze the active ROI.
+   - Only a true manual override replaces the latest auto ROI.
+   - Auto ROI and active ROI are no longer drawn as two separate boxes when they overlap.
+
+2. Manual override semantics improved
+   - Accept Auto ROI marks the latest auto ROI as reviewed.
+   - Save Manual ROI stores a real manual override and recalculates TSV ROI.
+   - Numeric boundary edits are treated as an unsaved manual boundary adjustment.
+   - Apply/close saves manual if the user adjusted boundaries.
+
+3. Confidence system replaced with geometry-based scoring
+   - Added RoiConfidenceService.
+   - Confidence now compares detected ROI area/width/height/aspect against:
+     a) active sample preset geometry, when available;
+     b) batch ROI area distribution, when enough samples exist;
+     c) detector structural score as a small supporting component.
+   - Confidence output includes High/Medium/Low/Very low and area deviation reasons.
+
+4. Preset creator extended
+   - Presets now store reference image size, reference rectangle size, and tolerance.
+   - The tolerance value is used by the confidence scorer.
+
+5. Sample Detection Review UI improved
+   - Added ROI area distribution chart.
+   - Shows selected sample marker, batch median marker, and preset expected area marker.
+   - Added busy/loading overlay while sample boundaries and confidence statistics are built.
+
+6. Calculation safety
+   - ImageCombiner and manual color quantification now apply saved ROI corrections only when ManualAdjusted=true.
+   - Auto-reviewed ROI metadata is retained for traceability but does not override improved future detections.
+
+Recommended Visual Studio check:
+- Build the solution once.
+- Open Sample Detection Review and confirm the yellow active ROI matches the current auto ROI unless manual override exists.
+- Create a preset with a known good sample boundary and confirm confidence/area deviation changes.

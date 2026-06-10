@@ -1,0 +1,41 @@
+ZGT project-scoped raw source fix
+=================================
+
+This update fixes the raw-source routing when the user uses ZGT files instead of pre-existing PNG/TIFF images.
+
+MainForm changes
+----------------
+1. The ZGT parser is launched with the active project root:
+   - InitialInputFolder = selected project root
+   - ProjectRootFolder = selected project root
+
+2. When ZGT export completes, the exported PNG folder is activated as the raw image source automatically:
+   - _zgtRawImageFolder is set to the export folder
+   - _selectedSampleFolderPath is also set to the export folder
+   - the sample-folder combo is updated so the user can see/edit the active raw source
+   - workflow progress is saved
+
+3. Scan and map now uses the active ZGT export folder directly when it exists:
+   - If _ZgtExportedPng contains positioned PNG/TIFF files, RunScanAsync scans that folder directly.
+   - It no longer falls back to the old selected sample folder when ZGT is the active raw source.
+
+4. Existing labels, masks, detection images, ROI auto-acceptance, and result-card logic continue after the ZGT raw-source scan.
+
+ZGT parser changes
+------------------
+1. The ZGT parser is project-scoped.
+   Automatic ZGT discovery always starts inside the active project folder when launched from MainForm.
+
+2. The Find ZGT files button now searches inside the project folder recursively.
+
+3. If exactly one folder containing ZGT files is found, it is selected automatically.
+
+4. If multiple ZGT-containing folders are found, the user is prompted to choose which one to use.
+
+5. Export PNG output defaults to the project folder:
+   - project/_ZgtExportedPng
+   - project/_ZgtDetectionPng
+
+Why this matters
+----------------
+The previous behavior could export ZGT PNGs successfully but still scan the older selected sample folder. This caused the main program not to actually use the ZGT output as the raw input. The updated behavior makes ZGT exports authoritative when they exist.

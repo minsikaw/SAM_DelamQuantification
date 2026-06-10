@@ -1,0 +1,99 @@
+RF GaN SampleMapper — CV / Preset / ROI State Audit and Cleanup
+================================================================
+
+Audit scope
+-----------
+Checked the repository for inconsistent sample detection paths, preset handling,
+ROI review status logic, and delamination calculation paths.
+
+Main findings
+-------------
+1. Normal application paths already mostly use the shared final detector:
+   SamFinalRoiDetector -> TsvCropper -> SamSampleDetector.
+   Direct SamSampleDetector usage remains only in CvModelTestModeForm, where it is
+   intentional because the test bench needs temporary manual-reference presets.
+
+2. Preset selection was global in memory only. This meant the selected preset could
+   silently reset between sessions, while detector and review forms still depended
+   on PresetManager.GetActivePresetsForType().
+
+3. ROI status used legacy terminology and a legacy Reviewed flag. That made
+   auto-detected metadata look like user-reviewed state in some parts of the UI.
+
+4. MainForm workflow progress depended on CountReviewedRois(), which was not aligned
+   with the new terminology. It could block or mislabel the workflow because auto
+   detection, manual override, and human review were mixed together.
+
+5. The Excel summary path used ImageCombiner.GetDelaminationStats(), which previously
+   detected on the raw image only and did not apply manually overridden ROI corrections.
+   This could make Excel results disagree with annotated composite results.
+
+6. SampleRoiUtility.ApplyCorrection() accepted any saved correction with an active
+   rectangle. That was safe at guarded call sites, but unsafe as a reusable utility.
+   It is now manual-only internally.
+
+Cleanup performed
+-----------------
+1. Added RoiReviewPolicy.cs as the single source of truth for:
+   - Auto Detected
+   - Manual review required
+   - Manually Overridden
+   - Failed
+   - the 80% manual-review threshold
+
+2. Updated SampleDetectionCardControl to use RoiReviewPolicy, so card state no longer
+   depends on scattered local threshold/status logic.
+
+3. Updated SampleDetectionReviewForm to use the shared policy and the 80% threshold.
+
+4. Updated MainForm workflow logic:
+   - auto-detected ROI metadata is counted separately from manually overridden ROI
+   - manual-review-required samples are counted separately
+   - defect quantification can proceed from auto-detected ROI metadata
+   - manual-review-required samples keep the ROI workflow step in warning state
+
+5. Updated MainForm scan metadata recording:
+   - it records auto-detected ROI metadata for all successful detections
+   - it preserves manually overridden ROI corrections
+   - it no longer treats scan-time auto detection as human/manual review
+
+6. Updated SampleRoiReviewForm:
+   - saving unchanged auto ROI stores AutoDetected metadata, not a manual review
+   - saving an edited ROI stores Manually Overridden
+   - Apply and Close saves pending mouse/numeric edits as Manually Overridden
+
+7. Updated SampleRoiUtility.ApplyCorrection():
+   - only ManualAdjusted corrections are applied
+   - auto-detected metadata can never replace newer detector output through this helper
+
+8. Updated PresetManager:
+   - active preset selection is now persisted in Presets/ActivePresetSelections.json
+   - loaded presets are normalized/clamped for safe comparison
+   - old preset files remain compatible
+
+9. Updated Excel export path:
+   - ExcelService now accepts projectRoot
+   - Excel summary uses detection images when available
+   - Excel summary applies manually overridden ROI corrections through ImageCombiner
+
+10. Cleaned a duplicate nested if in TsvCropper.GetDetection().
+
+Remaining intentional exceptions
+--------------------------------
+CvModelTestModeForm still creates SamSampleDetector directly with temporary override
+presets. This is not a legacy production path; it is a diagnostic/test-bench path.
+
+ZgtBatchConvertForm, SampleDetectionDiagnosticsForm, SampleDetectorTestForm,
+SampleRoiReviewForm, SampleDetectionReviewForm, MainForm, ImageCombiner and
+ColorDelamQuantifier all route through SamFinalRoiDetector for normal detection.
+
+Recommended next architectural improvement
+------------------------------------------
+The next clean step would be to add a project-level detector profile JSON that stores:
+- selected sample type
+- selected preset ID
+- detector profile parameters
+- source mode
+
+That would make the entire project reproducible without depending on application-level
+preset state.

@@ -1,0 +1,37 @@
+Sample Detection Review Manual Override + Outlier Update
+=======================================================
+
+Implemented changes:
+
+1. Review status terminology cleaned up
+   - Default automatic result is now shown as Auto Detected.
+   - Manual user correction is shown as Manually Overridden.
+   - Human reviewed wording was removed from the sample detection review/card status UI.
+
+2. Manual review threshold changed
+   - Manual Review Required is now triggered below 80% instead of 85%.
+   - Preset area similarity below 80% also triggers Manual Review Required even if the detector's structural confidence is higher.
+
+3. Sample cards updated
+   - Statuses now resolve to Failed, Manually Overridden, Manual Review Required, Auto Detected, or Detection pending.
+   - Cards show auto confidence and, when available, preset similarity.
+
+4. Sample Detection Review form updated
+   - Added a designer-owned checkbox: Show area outliers / review only.
+   - This filters the cards to samples whose active ROI area is an outlier from the active median, whose preset similarity is below 80%, whose auto confidence is below 80%, or whose detection failed.
+   - The right-side details panel now uses Auto Detected / Manually Overridden terminology.
+
+5. ROI area distribution graph updated
+   - The graph now uses active ROI area: manual override area if present, otherwise auto ROI area.
+   - After a manual override is saved, the selected sample line and active median can update accordingly.
+
+6. Review / Adjust Sample ROI window updated
+   - The yellow ROI boundary can now be edited directly with the mouse.
+   - Drag corner nodes to resize from corners.
+   - Drag edge handles to move one border.
+   - Drag inside the ROI to move the whole rectangle.
+   - Apply and close saves unsaved mouse/numeric boundary changes as a manual override.
+
+Notes:
+- The current stored correction model is still rectangle-based. The mouse-editable ROI is therefore implemented as an intuitive four-node rectangular ROI polygon, matching the existing downstream delamination/TSV calculation pipeline.
+- Arbitrary freeform polygon ROI editing would require extending the correction model and downstream area/mask calculation logic beyond rectangles.

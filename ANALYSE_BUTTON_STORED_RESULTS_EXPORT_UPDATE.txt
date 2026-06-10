@@ -1,0 +1,40 @@
+Analyse button / stored delamination result update
+
+Implemented architecture change:
+
+1. Added Analyse Delamination workflow
+   - MainForm now has an Analyse delam button.
+   - User chooses Mask-based or Color-range analysis.
+   - Mask analysis uses mask pixels inside the active sample ROI.
+   - Color-range analysis uses the saved global project color range.
+   - Whole-sample delamination >= 5.0% is automatic FAIL.
+   - TSV delamination is calculated and displayed but does not drive pass/fail.
+
+2. Added persistent analysis result model/store
+   - Results are saved under Outputs/_AnalysisResults/delam_analysis_results.json.
+   - Stores whole/TSV delam percentages, pixel counts, ROI source, auto pass/fail, and manual final decision.
+
+3. Added Delam Analysis Review UI
+   - DelamAnalysisReviewForm shows result cards.
+   - Cards show PASS/FAIL, method, whole delam %, TSV delam %, and manual selection status.
+   - User can manually set PASS/FAIL or clear manual decision.
+   - Manual decisions are explicitly marked as Manual Selection.
+
+4. Rewired annotated PNG export
+   - Export PNGs now requires prior analysis results.
+   - Export reads stored analysis results and draws those values.
+   - Export no longer performs the full delamination calculation itself.
+
+5. Manual ROI override session behavior
+   - Scan and map now clears previous ROI corrections and previous analysis results.
+   - This prevents old manual overrides from appearing in a new scan/session.
+   - Presets are intentionally persistent and are not cleared.
+
+6. Preset persistence fix
+   - Presets are now stored under LocalApplicationData/RFGAN.SampleMapper/Presets.
+   - Legacy executable-folder presets are migrated on first load.
+   - This should survive app restarts and Visual Studio rebuilds better than executable-local storage.
+
+7. Project color-range persistence
+   - Saving a color quantification result stores the selected color/range as the project global color setting.
+   - Color-range batch analysis uses that saved project setting.

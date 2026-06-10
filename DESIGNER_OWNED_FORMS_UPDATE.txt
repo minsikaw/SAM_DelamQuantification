@@ -1,0 +1,51 @@
+Designer-owned controls update
+==============================
+
+Goal
+----
+The Analyze image button and the new manual color quantifier were partly runtime-created before. That made the UI hard to edit in Visual Studio Designer and could cause event/layout confusion. This update moves the main user-facing form controls into .Designer.cs files.
+
+Main fixes
+----------
+1. MainForm
+   - btnAnalyzeImageColor is now declared and initialized in MainForm.Designer.cs.
+   - _previewActionPanel is now declared and initialized in MainForm.Designer.cs.
+   - Open Raw / Open Label / Open Mask / Analyze image now live inside a Designer-visible bottom action panel.
+   - The Analyze image click handler remains in MainForm.cs.
+
+2. SamColorDelamQuantificationForm
+   - Converted to a normal Designer-backed WinForms partial form.
+   - Added SamColorDelamQuantificationForm.Designer.cs.
+   - Viewer, side panel, ROI controls, sliders, buttons, result label, and status label are now Designer-visible.
+   - Runtime code now only wires behavior and performs analysis; it does not construct the form UI.
+
+3. ResultsCardReviewForm
+   - Added ResultsCardReviewForm.Designer.cs.
+   - Header, summary label, legend, and card flow container are now Designer-visible.
+   - Individual result cards remain generated at runtime because they depend on analysis results.
+
+4. MlFallbackTrainingForm
+   - Added MlFallbackTrainingForm.Designer.cs.
+   - Header, model folder controls, buttons, progress bar, and log box are now Designer-visible.
+
+5. SampleDetectorTestForm
+   - Added SampleDetectorTestForm.Designer.cs.
+   - Header, test controls, grid, preview panel, log box, and split containers are now Designer-visible.
+   - Diagnostic cards/previews generated from test output remain runtime-created because their number depends on test results.
+
+6. CscanModeHelpForm
+   - Split into CscanModeHelpForm.cs and CscanModeHelpForm.Designer.cs.
+
+7. ZgtBatchConvertForm
+   - btnCscanHelp is now initialized in ZgtBatchConvertForm.Designer.cs instead of being created in code.
+   - Tray-map cells remain runtime-created because the tray size depends on the files loaded.
+
+Notes
+-----
+Some controls must remain runtime-generated because they are data-driven:
+- result cards for each analyzed sample
+- diagnostic image cards
+- tray map cells/check boxes created from loaded ZGT positions
+- dynamically generated CV pipeline preview cards
+
+These cannot be fully placed in the Designer because the number of items is unknown before the program runs.

@@ -1,0 +1,44 @@
+Sample Cards + Detection Review UI Update
+
+Implemented changes:
+
+1. Source mode selection
+- Added SourceModeSelectionForm.
+- After selecting a project folder, the app asks whether the workflow uses existing PNG/TIFF images or ZGT files.
+- If ZGT mode is selected, the ZGT parser opens and parser-exported PNGs become the authoritative raw source.
+- Added persisted RawSourceMode in workflow_state.json.
+- In ZGT mode, scan/map no longer silently falls back to an unrelated image folder when exported ZGT PNGs are not available.
+
+2. MainForm cards/table/logs tabs
+- MainForm review section now uses a TabControl:
+  - Sample Cards
+  - Mapping Table
+  - Warnings / Logs
+- The existing DataGridView is preserved under Mapping Table.
+- Sample Cards is the primary review view.
+- Warnings tab reports missing files, manual ROI overrides, detection failures, and detection warnings.
+
+3. Designer-editable sample cards
+- Added SampleDetectionCardControl.cs / .Designer.cs.
+- Card shows position, thumbnail, ROI source, review state, confidence, whole delam %, and TSV delam %.
+- Double-clicking a card or pressing Review ROI opens SampleRoiReviewForm.
+- Manual override state is visibly marked.
+
+4. Batch sample detection review
+- Added SampleDetectionReviewForm.cs / .Designer.cs.
+- This form shows all sample cards, selected sample preview, ROI source, confidence, warnings, and action buttons.
+- Opens SampleRoiReviewForm for manual boundary override.
+- Can accept auto ROI, reset manual override, and open CV test/parameter workflow.
+
+5. ROI recalculation after manual override
+- After ROI review closes successfully, MainForm refreshes cards and warning state.
+- If annotated output already exists, the affected composite result is recalculated using the active ROI correction.
+- If ROI changes happen from SampleDetectionReviewForm, existing composite results are recalculated where possible.
+
+6. Main navigation update
+- Main workflow action for ROI review now opens the sample detection review instead of only the currently selected table row.
+- The review action no longer requires annotated output to exist first.
+
+7. ZGT parser navigation removal
+- Removed the workflow/navigation pane from ZgtBatchConvertForm visual layout.
+- ZGT parser remains focused on folder selection, ZGT discovery, preview, and export.

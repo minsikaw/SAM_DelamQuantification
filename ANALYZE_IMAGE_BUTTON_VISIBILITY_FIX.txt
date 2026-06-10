@@ -1,0 +1,30 @@
+Analyze Image button visibility fix
+===================================
+
+Cause found
+-----------
+The preview card used absolute Y coordinates designed for a 760 px high preview area:
+- Open Raw/Open Label/Open Mask at Y = 674
+- Analyze image at Y = 716
+
+This works at the original 1440x860 design size, but becomes unreliable when the form is smaller, restored from a previous smaller size, or DPI/font scaling changes the effective client area. The lower controls can fall outside the visible part of the preview card or be clipped/overlapped.
+
+Fix applied
+-----------
+MainForm.cs now creates a docked bottom action panel inside the preview card. The following controls are moved into that panel:
+- Mask available checkbox
+- Open Raw
+- Open Label
+- Open Mask
+- Analyze image
+
+The bottom action panel uses DockStyle.Bottom and recalculates button positions on resize, so Analyze image stays visible even when the preview area changes size.
+
+Additional cleanup
+------------------
+Removed one accidental duplicate line in SamplePositionComparer:
+    var pb = Parse(b);
+
+Files changed
+-------------
+- MainForm.cs

@@ -1,0 +1,8 @@
+Review status/confidence/selection UI fix
+
+- Main sample cards no longer label auto-accepted samples as human Reviewed.
+- Card status now separates Auto accepted, Manual review required, Human reviewed, Manual override, and Failed.
+- The displayed confidence is now the automatic sample-boundary detection confidence. Preset/batch geometry can lower suspicious results, but it no longer inflates weak detector confidence.
+- Samples with auto confidence below 85% are shown in yellow as Manual review required until the user accepts auto ROI or saves a manual override.
+- Added Show selected only option for the Sample Cards tab. Selected mapping-table samples also show a Selected badge on their cards.
+- Fixed Detection review button wiring so SampleDetectionReviewForm opens from the button click.

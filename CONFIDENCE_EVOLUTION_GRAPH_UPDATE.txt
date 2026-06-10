@@ -1,0 +1,45 @@
+Confidence Evolution Graph Update
+=================================
+
+Changed SampleDetectionDiagnosticsForm from the old raw candidate-score trend plot to a normalized detector confidence evolution plot.
+
+What changed:
+- The tab formerly labeled "Score trend" is now "Confidence evolution".
+- The plot now uses a fixed 0-100% Y-axis instead of raw mixed-stage candidate scores.
+- Each detector step gets a step-specific confidence value.
+- The candidate table still keeps the raw score for debugging, but now also shows:
+  - Step confidence %
+  - Confidence reason
+- The diagnostics log now prints a confidence-evolution summary for every detector step.
+- Diagnostics export now includes:
+  - candidate_scores.csv
+  - confidence_evolution.csv
+
+Confidence formula summary:
+The confidence value is a normalized diagnostic score, not the old raw candidate score. It combines:
+1. Geometry confidence:
+   - plausible ROI area
+   - solidity
+   - extent
+   - center score
+   - preset fit
+   - border/top-band artifact penalty
+2. Similarity to the final refined ROI:
+   - rectangle IoU
+   - area similarity
+   - center similarity
+3. Stage maturity:
+   - preprocessing is preliminary
+   - contour scoring is early
+   - projection/preset/edge-snap stages are more mature
+   - final mask/polygon stage is the most mature
+4. Final detector confidence:
+   - final rectangle and final mask stages are blended with the actual SamDetectionResult.Confidence value.
+
+Interpretation:
+- Low: < 50%
+- Medium: 50-78%
+- High: >= 78%
+
+Important:
+Raw detector scores are still present in the candidate table, but the graph no longer plots them because they are not comparable across stages.

@@ -1,0 +1,36 @@
+CV Model Test Mode Update
+=========================
+
+Added a new single-image CV model test mode designed for controlled detector evaluation.
+
+New files:
+- Forms/CvModelTestModeForm.cs
+- Forms/CvModelTestModeForm.Designer.cs
+- Services/CvBenchmarkEvaluator.cs
+
+Modified files:
+- Forms/SampleDetectorTestForm.cs
+- Services/SamSampleDetector.cs
+
+What the new form does:
+1. User selects one PNG/TIFF/JPG/BMP C-scan image.
+2. User selects sample type and preset.
+3. If no preset is available, user can draw a reference polygon directly on the image.
+4. The detector runs on the image.
+5. Every candidate polygon/rectangle recorded in the detector diagnostics is benchmarked against the reference polygon.
+6. The score table shows a normalized benchmark score from 0 to 100.
+7. The trend plot uses detector step on the x-axis and normalized score on the y-axis.
+8. Overlay view shows benchmark, selected CV candidate, and final detector polygon.
+
+Normalized score:
+- 52% polygon IoU overlap
+- 18% area/size match
+- 15% aspect-ratio match
+- 15% center-position match
+
+Higher is better.
+This is different from the raw internal CV detector score in the diagnostics form.
+
+Important design note:
+The reference polygon can optionally be passed to the detector as a temporary geometry prior.
+This is useful for testing preset-guided behavior, but for unbiased algorithm validation it should be turned off.

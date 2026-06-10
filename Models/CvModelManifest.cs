@@ -1,0 +1,254 @@
+using RFGAN.SampleMapper.Services;
+
+namespace RFGAN.SampleMapper.Models;
+
+public sealed class CvModelManifest
+{
+    public int SchemaVersion { get; set; } = 1;
+    public string ModelId { get; set; } = "rfgan-sam-classical";
+    public string ModelVersion { get; set; } = "1.0.0";
+    public string DisplayName { get; set; } = "RF GaN SAM classical detector";
+    public string Description { get; set; } = "Versioned classical OpenCV inspection recipe for SAM sample ROI detection.";
+    public string BackendType { get; set; } = CvBackendTypes.ClassicalOpenCv;
+    public string SampleType { get; set; } = RFGAN.SampleMapper.Services.SampleType.RfGanWithTsv.ToString();
+    public string MinimumAppVersion { get; set; } = "1.0.0";
+    public string Author { get; set; } = string.Empty;
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
+    public DateTime ImportedAt { get; set; } = DateTime.Now;
+    public string SourceFile { get; set; } = string.Empty;
+    public string ConfigHash { get; set; } = string.Empty;
+    public string Status { get; set; } = "Draft";
+
+    public SampleDetectionParameters Parameters { get; set; } = SampleDetectionParameters.CreateDefault();
+    public UnifiedSampleDetectionPreset? UnifiedPreset { get; set; }
+    public CvModelAcceptancePolicy AcceptancePolicy { get; set; } = new();
+    public CvModelDiagnosticsPolicy DiagnosticsPolicy { get; set; } = new();
+    public Dictionary<string, string> Metadata { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    public RFGAN.SampleMapper.Services.SampleType ParsedSampleType
+        => Enum.TryParse<RFGAN.SampleMapper.Services.SampleType>(SampleType, ignoreCase: true, out var type)
+            ? type
+            : RFGAN.SampleMapper.Services.SampleType.RfGanWithTsv;
+
+    public CvModelManifest Clone() => new()
+    {
+        SchemaVersion = SchemaVersion,
+        ModelId = ModelId,
+        ModelVersion = ModelVersion,
+        DisplayName = DisplayName,
+        Description = Description,
+        BackendType = BackendType,
+        SampleType = SampleType,
+        MinimumAppVersion = MinimumAppVersion,
+        Author = Author,
+        CreatedAt = CreatedAt,
+        ImportedAt = ImportedAt,
+        SourceFile = SourceFile,
+        ConfigHash = ConfigHash,
+        Status = Status,
+        Parameters = (Parameters ?? SampleDetectionParameters.CreateDefault()).Clone(),
+        UnifiedPreset = UnifiedPreset?.Clone(),
+        AcceptancePolicy = (AcceptancePolicy ?? new CvModelAcceptancePolicy()).Clone(),
+        DiagnosticsPolicy = (DiagnosticsPolicy ?? new CvModelDiagnosticsPolicy()).Clone(),
+        Metadata = new Dictionary<string, string>(Metadata ?? new Dictionary<string, string>(), StringComparer.OrdinalIgnoreCase)
+    };
+
+    public SampleDetectionParameters GetEffectiveParameters()
+    {
+        SampleDetectionParameters p = UnifiedPreset is not null
+            ? UnifiedPresetGeometryHelper.BuildEffectiveDetectionParameters(UnifiedPreset)
+            : (Parameters ?? SampleDetectionParameters.CreateDefault()).Clone();
+
+        p.Name = string.IsNullOrWhiteSpace(p.Name) ? DisplayName : p.Name;
+        return p;
+    }
+
+    public UnifiedSampleDetectionPreset? GetPresetSnapshot()
+    {
+        if (UnifiedPreset is not null)
+            return UnifiedPreset.Clone();
+
+        return new UnifiedSampleDetectionPreset
+        {
+            Id = $"model_{ModelId}_{ModelVersion}".Replace(' ', '_'),
+            PresetName = DisplayName,
+            Description = Description,
+            SampleType = SampleType,
+            IsBuiltIn = false,
+            DetectionParameters = (Parameters ?? SampleDetectionParameters.CreateDefault()).Clone()
+        };
+    }
+
+    public static CvModelManifest CreateBuiltIn(RFGAN.SampleMapper.Services.SampleType sampleType = RFGAN.SampleMapper.Services.SampleType.RfGanWithTsv)
+    {
+        SampleDetectionParameters parameters = SampleDetectionParameters.CreateDefault();
+        parameters.Name = "Built-in balanced";
+
+        UnifiedSampleDetectionPreset? preset = UnifiedSampleDetectionPresetStore.GetPresetsForType(sampleType)
+            .FirstOrDefault(p => p.IsBuiltIn)
+            ?.Clone();
+
+        return new CvModelManifest
+        {
+            ModelId = "rfgan-sam-classical-builtin",
+            ModelVersion = "1.0.0",
+            DisplayName = "Built-in classical SAM detector",
+            Description = "Factory-default parameterized OpenCV detector. This fallback is available when no imported CV model is active.",
+            BackendType = CvBackendTypes.ClassicalOpenCv,
+            SampleType = sampleType.ToString(),
+            Parameters = preset?.DetectionParameters?.Clone() ?? parameters,
+            UnifiedPreset = preset,
+            Status = "BuiltIn",
+            Metadata = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["traceability"] = "Generated by CvModelManifest.CreateBuiltIn"
+            }
+        };
+    }
+}
+
+public sealed class CvModelAcceptancePolicy
+{
+    public double HighConfidence { get; set; } = 0.78;
+    public double MediumConfidence { get; set; } = 0.50;
+    public double ManualReviewBelow { get; set; } = 0.65;
+    public double FailBelow { get; set; } = 0.35;
+    public CvModelConfidenceWeights Weights { get; set; } = CvModelConfidenceWeights.CreateGeometryDominantDefault();
+
+    public static CvModelAcceptancePolicy CreateGeometryDominantDefault() => new()
+    {
+        HighConfidence = 0.78,
+        MediumConfidence = 0.50,
+        ManualReviewBelow = 0.65,
+        FailBelow = 0.35,
+        Weights = CvModelConfidenceWeights.CreateGeometryDominantDefault()
+    };
+
+    public CvModelAcceptancePolicy Clone() => new()
+    {
+        HighConfidence = HighConfidence,
+        MediumConfidence = MediumConfidence,
+        ManualReviewBelow = ManualReviewBelow,
+        FailBelow = FailBelow,
+        Weights = (Weights ?? CvModelConfidenceWeights.CreateGeometryDominantDefault()).Clone()
+    };
+
+    public string ToLevel(double confidence)
+    {
+        if (confidence >= HighConfidence)
+            return "High";
+        if (confidence >= MediumConfidence)
+            return "Medium";
+        if (confidence >= FailBelow)
+            return "Low";
+        return "Failed";
+    }
+
+    public bool RequiresManualReview(double confidence) => confidence < ManualReviewBelow;
+}
+
+
+public sealed class CvModelConfidenceWeights
+{
+    public double Geometry { get; set; } = 0.45;
+    public double EdgeStrength { get; set; } = 0.20;
+    public double Rectangularity { get; set; } = 0.15;
+    public double Solidity { get; set; } = 0.10;
+    public double BatchConsistency { get; set; } = 0.10;
+
+    public static CvModelConfidenceWeights CreateGeometryDominantDefault() => new();
+
+    public CvModelConfidenceWeights Clone() => new()
+    {
+        Geometry = Geometry,
+        EdgeStrength = EdgeStrength,
+        Rectangularity = Rectangularity,
+        Solidity = Solidity,
+        BatchConsistency = BatchConsistency
+    };
+
+    public double Sum => Geometry + EdgeStrength + Rectangularity + Solidity + BatchConsistency;
+}
+
+public sealed class CvModelDiagnosticsPolicy
+{
+    public bool SaveStagesByDefault { get; set; }
+    public bool SaveMetadataSidecar { get; set; } = true;
+    public bool LockModelPerBatch { get; set; } = true;
+
+    public CvModelDiagnosticsPolicy Clone() => new()
+    {
+        SaveStagesByDefault = SaveStagesByDefault,
+        SaveMetadataSidecar = SaveMetadataSidecar,
+        LockModelPerBatch = LockModelPerBatch
+    };
+}
+
+public sealed class CvModelInfo
+{
+    public string ModelId { get; set; } = string.Empty;
+    public string ModelVersion { get; set; } = string.Empty;
+    public string DisplayName { get; set; } = string.Empty;
+    public string BackendType { get; set; } = string.Empty;
+    public string Status { get; set; } = string.Empty;
+    public string ConfigHash { get; set; } = string.Empty;
+    public string ManifestPath { get; set; } = string.Empty;
+    public bool IsActive { get; set; }
+    public DateTime ImportedAt { get; set; }
+
+    public override string ToString()
+    {
+        string active = IsActive ? " [ACTIVE]" : string.Empty;
+        return $"{DisplayName} ({ModelId} {ModelVersion}){active}";
+    }
+}
+
+public sealed class CvModelValidationResult
+{
+    public bool IsValid => Errors.Count == 0;
+    public List<string> Errors { get; set; } = new();
+    public List<string> Warnings { get; set; } = new();
+
+    public string ToDisplayText()
+    {
+        var lines = new List<string>();
+        lines.Add(IsValid ? "VALID" : "INVALID");
+        if (Errors.Count > 0)
+        {
+            lines.Add("Errors:");
+            lines.AddRange(Errors.Select(e => "  - " + e));
+        }
+        if (Warnings.Count > 0)
+        {
+            lines.Add("Warnings:");
+            lines.AddRange(Warnings.Select(w => "  - " + w));
+        }
+        return string.Join(Environment.NewLine, lines);
+    }
+}
+
+public sealed class CvModelImportResult
+{
+    public bool Success { get; set; }
+    public string Message { get; set; } = string.Empty;
+    public CvModelManifest? Manifest { get; set; }
+    public CvModelValidationResult Validation { get; set; } = new();
+    public string InstalledManifestPath { get; set; } = string.Empty;
+}
+
+public sealed class CvProjectSettings
+{
+    public CvActiveModelPointer ActiveSampleDetectionModel { get; set; } = new();
+    public List<CvActiveModelPointer> PreviousSampleDetectionModels { get; set; } = new();
+}
+
+public sealed class CvActiveModelPointer
+{
+    public string ModelId { get; set; } = string.Empty;
+    public string ModelVersion { get; set; } = string.Empty;
+    public string ConfigPath { get; set; } = string.Empty;
+    public string ConfigHash { get; set; } = string.Empty;
+    public DateTime ActivatedAt { get; set; } = DateTime.Now;
+
+    public bool IsEmpty => string.IsNullOrWhiteSpace(ModelId) || string.IsNullOrWhiteSpace(ConfigPath);
+}

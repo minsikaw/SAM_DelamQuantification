@@ -1,0 +1,70 @@
+Unified RF GaN / SAM sample detection preset refactor
+=====================================================
+
+Purpose
+-------
+This update merges the old geometry/sample-size preset concept and the CV calibration preset concept into a unified JSON-backed preset model.
+
+New model
+---------
+Models/UnifiedSampleDetectionPreset.cs introduces:
+- UnifiedSampleDetectionPreset
+- SampleGeometrySettings
+- SpecialRelativeRoi
+- PresetVisualizationSettings
+- SpecialAbsoluteRoiResult
+
+A unified preset contains:
+- sample type/name/description/version
+- outer sample ROI and expected geometry
+- relative special ROIs such as TSV
+- CV detection parameters
+- visualization defaults
+
+Persistence and compatibility
+-----------------------------
+Services/UnifiedSampleDetectionPresetStore.cs stores custom unified presets under:
+%LOCALAPPDATA%/RFGAN.SampleMapper/UnifiedDetectionPresets
+
+It also wraps old geometry presets and old CV calibration presets for backward compatibility. Old files are not deleted. MainForm still consumes legacy-shaped SamplePreset objects via a compatibility bridge, so production scan/map behavior remains isolated from the calibration refactor.
+
+Relative ROI behavior
+---------------------
+Special ROIs are stored relative to the final outer sample ROI:
+relativeX = (specialX - outerX) / outerWidth
+relativeY = (specialY - outerY) / outerHeight
+relativeWidth = specialWidth / outerWidth
+relativeHeight = specialHeight / outerHeight
+
+After detection, the runner converts those relative ROIs back to absolute image pixels using the final detected sample ROI, so TSV/special ROIs move and scale when the sample ROI changes.
+
+Active-preset-driven CV parameters
+----------------------------------
+SampleDetectorTestForm and CvModelTestModeForm now run detection through ParameterizedSampleDetectionRunner using the active UnifiedSampleDetectionPreset. The effective parameters are cloned from preset.DetectionParameters, then geometry constraints are applied before running the CV stages.
+
+Export
+------
+Calibration export now writes parameters.json containing:
+- ActivePresetName
+- UnifiedPreset
+- EffectiveDetectionParameters
+
+Designer ownership
+------------------
+Visible UI additions were made in designer files. Runtime code updates values/images/logs but does not construct the main calibration layout dynamically.
+
+Build note
+----------
+This repository was statically checked in the sandbox. The sandbox does not contain dotnet/MSBuild, so final compilation must be done in Visual Studio or with the .NET 8 Windows SDK installed.
+
+Calibration UI additions
+------------------------
+SampleDetectorTestForm now has Designer-owned controls for:
+- unified preset selection
+- special ROI type/name
+- draw special ROI
+- clear special ROIs
+
+Drawing behavior:
+- Draw reference ROI = outer sample geometry/reference rectangle.
+- Draw special ROI = stores the drawn rectangle as a relative ROI inside the active unified preset.

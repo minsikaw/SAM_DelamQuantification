@@ -1,0 +1,45 @@
+Manual Color-Based SAM Delamination Quantifier Update
+=====================================================
+
+Added a fallback image-only analysis workflow for cases where ZGT data or masks are unavailable.
+
+New files
+---------
+- Models/ColorQuantificationModels.cs
+  Data models for ROI modes, manual ROI shape, color tolerance settings, and quantification results.
+
+- Services/ColorDelamQuantifier.cs
+  Image-only color quantification engine. It supports detected-sample ROI, manual rectangle ROI, manual polygon ROI, and detected-sample ∩ manual ROI. It uses HSV-style tolerance around the picked color, minimum brightness, and optional connected-component cleanup for small noise blobs.
+
+- Forms/SamColorDelamQuantificationForm.cs
+  Zoomable image viewer with color picking, ROI tools, live overlay preview, tolerance sliders, and save-to-result-cards workflow.
+
+Modified files
+--------------
+- MainForm.cs / MainForm.Designer.cs
+  Added an "Analyze image" button to the selected sample preview card. This opens the new manual color quantifier for the selected raw/SAM image.
+
+- Services/ImageCombiner.cs
+  Extended CompositeRenderResult with AnalysisMethod, RoiDescription, and ColorRuleDescription so manual color results can be shown in the same result-card system as the normal mask/ZGT pipeline.
+
+- Forms/ResultsCardReviewForm.cs
+  Result cards now show the analysis method and, when available, ROI/color-rule details. Manual color quantification results are displayed with the same card mechanism as normal annotated results.
+
+Workflow
+--------
+1. Load/scan a project folder as usual.
+2. Select any row with a raw/SAM image, even if label/mask/ZGT data is missing.
+3. Click "Analyze image" in the selected-sample preview panel.
+4. Pick a bright void/delamination color from the image.
+5. Choose ROI mode:
+   - Full image
+   - Detected sample area
+   - Manual ROI only
+   - Detected sample ∩ manual ROI
+6. Adjust HSV tolerance / minimum brightness / minimum blob area.
+7. Save result + add to cards.
+8. Open "View cards" from the main window to review the manual-color result together with other analysis results.
+
+Notes
+-----
+This is intentionally implemented as a supervised/semi-automatic image analysis tool. It is suitable as a fallback estimator when only exported SAM images exist, but it should not be presented as a ground-truth replacement for verified masks or raw ZGT-based analysis.

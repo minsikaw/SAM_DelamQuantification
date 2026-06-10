@@ -1,0 +1,68 @@
+Sample Detection Calibration Studio update
+=========================================
+
+Scope
+-----
+- Added a one-image Sample Detection Calibration Studio inside SampleDetectorTestForm.
+- Left the existing batch diagnostics path intact in a separate tab.
+- Did not change MainForm scan/map workflow or production result-card calculations.
+
+New files
+---------
+- Models/SampleDetectionParameters.cs
+  Parameter DTOs, preset model, calibration result model, stage image model, ROI comparison metrics.
+- Services/SampleDetectionPresetStore.cs
+  JSON preset store under %LocalAppData%/RFGAN.SampleMapper/DetectionPresets.
+- Services/ParameterizedSampleDetectionRunner.cs
+  Parameterized explainable OpenCV runner for calibration/test-bench mode only.
+- Forms/SampleDetectorTestForm.Calibration.cs
+  Calibration-studio behavior, live update debounce, reference ROI drawing, metrics, export.
+
+Modified files
+--------------
+- Forms/SampleDetectorTestForm.Designer.cs
+  Added designer-owned Calibration Studio tab, top controls, parameter groups, preview, overlays, metrics, stage strip, and log.
+- Forms/SampleDetectorTestForm.cs
+  Added initialization call for the calibration studio and disposal of calibration resources on close.
+
+Preset JSON format
+------------------
+{
+  "id": "...",
+  "name": "Custom preset",
+  "description": "...",
+  "createdAt": "...",
+  "updatedAt": "...",
+  "isBuiltIn": false,
+  "parameters": {
+    "normalizeMode": "MinMax",
+    "lowerPercentile": 1.0,
+    "upperPercentile": 99.0,
+    "enableClahe": true,
+    "blurType": "Gaussian",
+    "thresholdMode": "Otsu",
+    "openKernelSize": 3,
+    "closeKernelSize": 9,
+    "minAreaFraction": 0.01,
+    "maxAreaFraction": 0.95,
+    "enableProjectionRefinement": true,
+    "enablePresetSnap": true,
+    "enableEdgeSnap": true,
+    "finalPadding": 0
+  }
+}
+
+How to use
+----------
+1. Open Sample Detector Test Bench.
+2. Select the Calibration Studio tab.
+3. Load one SAM C-scan image.
+4. Choose a preset or tune parameters from the left-side groups.
+5. With Live update enabled, changes rerun after a short debounce.
+6. Inspect the large ROI overlay, metrics panel, confidence evolution, and bottom stage thumbnails.
+7. Optionally click Draw reference ROI and drag a benchmark rectangle.
+8. Click Export all steps to save 01_raw.png through final ROI/mask/TSV images plus captions.txt, parameters.json, metrics.json, and confidence_evolution.csv.
+
+Build note
+----------
+The current execution environment does not have the .NET SDK installed, so I could not run dotnet build here. The code was checked structurally and kept isolated to the test-bench/calibration path.

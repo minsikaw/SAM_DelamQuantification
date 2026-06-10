@@ -1,0 +1,52 @@
+ROI REVIEW / MANUAL SAMPLE BORDER CORRECTION UPDATE
+
+Implemented features:
+
+1. Workflow updated from 6 steps to 7 steps:
+   1 Data collection
+   2 Image source
+   3 Sample detection
+   4 Verify ROI
+   5 Quantification
+   6 Review
+   7 Export
+
+2. Added workflow Back button.
+   - It does not delete data.
+   - It focuses the previous workflow section and updates the instruction text.
+
+3. Added separate SampleRoiReviewForm.
+   - Large image viewer.
+   - Designer-owned controls.
+   - Numeric rectangle border adjustment: left/right/top/bottom.
+   - Auto ROI overlay.
+   - Active corrected ROI overlay.
+   - Recalculated TSV overlay.
+   - Optional edge guide overlay.
+   - Zoom and fit controls.
+
+4. High-confidence ROI auto-accept.
+   - During explicit sample detection / scan, high-confidence ROIs are auto-saved as reviewed.
+   - The user can still open Review / adjust sample ROI and manually change borders.
+
+5. Manual ROI corrections are saved per tray position.
+   - Saved to: Outputs/_RoiCorrections/sample_roi_corrections.json
+   - Stored with project, tray position, image filename, auto rect, active rect, recalculated TSV rect, confidence, source, timestamps.
+
+6. Manual ROI corrections are now used by:
+   - Main mask/ZGT annotated result pipeline.
+   - Manual color defect quantification form.
+   - TSV ROI recalculation from corrected sample ROI.
+
+7. MainForm preview panel now includes:
+   - Review / adjust sample ROI
+   - Accept auto
+   - ROI review status label
+   - Analyze image
+
+8. TSV behavior:
+   - TSV ROI is recalculated automatically from the corrected sample rectangle using the same RF GaN profile fractions.
+   - The ROI review form asks the user to visually check whether a dedicated TSV adjustment is required.
+
+Important implementation note:
+All new visible UI controls are Designer-owned. Runtime code only updates state, image overlays, text, enable/disable flags, and saved values.

@@ -1,0 +1,41 @@
+Preset vs Batch-Median ROI Reference Update
+===========================================
+
+Purpose
+-------
+The sample cards previously displayed generic auto-confidence values such as "High 80%" or "Medium 80%" even when no trusted sample preset was active. That was misleading because the value did not always represent a true preset-based comparison.
+
+What changed
+------------
+1. Generic auto-confidence display was removed from the Sample Detection Review cards.
+2. If an active preset exists, the cards now show:
+   - Preset similarity: XX%
+   - Optional preset area deviation.
+   - Manual review is required when preset similarity is below 80%.
+3. If no active preset exists, the cards now show:
+   - Batch area: +/-XX.X% from median.
+   - 0-15% deviation: Auto Detected.
+   - 15-25% deviation: Review recommended.
+   - >25% deviation: Manual review required.
+4. The Sample Detection Review chart still uses active ROI area, so manual overrides move the selected-sample marker and update the card/reference statistics.
+5. Before opening Sample Detection Review, MainForm now prompts the user if no active preset is selected:
+   - Yes: open preset creation form.
+   - No: continue without preset and use batch median area deviation.
+   - Cancel: return without opening review.
+
+Files changed
+-------------
+- Services/RoiReviewPolicy.cs
+- Services/RoiConfidenceService.cs
+- Forms/SampleDetectionCardControl.cs
+- Forms/SampleDetectionCardControl.Designer.cs
+- Forms/SampleDetectionReviewForm.cs
+- Forms/SampleDetectionReviewForm.Designer.cs
+- Forms/SampleRoiReviewForm.cs
+- MainForm.cs
+
+Important terminology
+---------------------
+Preset similarity is only shown when an active preset exists.
+Batch area deviation is shown when no preset exists but enough samples are available.
+Neither value should be described as ML probability.

@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 1,
+  "modelId": "rfgan-sam-classical-v3",
+  "modelVersion": "3.0.0",
+  "displayName": "RF GaN SAM Classical Detector v3",
+  "description": "Explainable OpenCV inspection recipe for RF GaN SAM sample and TSV ROI detection.",
+  "backendType": "ClassicalOpenCv",
+  "sampleType": "RfGanWithTsv",
+  "minimumAppVersion": "1.0.0",
+  "author": "Failure Analysis / CV team",
+  "geometry": {
+    "referenceImageWidthPx": 1024,
+    "referenceImageHeightPx": 768,
+    "expectedSampleWidthPx": 420,
+    "expectedSampleHeightPx": 260,
+    "expectedSampleWidthNorm": 0.41015625,
+    "expectedSampleHeightNorm": 0.33854167,
+    "widthTolerance": 0.22,
+    "heightTolerance": 0.22,
+    "specialRois": [
+      {
+        "name": "TSV",
+        "type": "TSV",
+        "relativeX": 0.30,
+        "relativeY": 0.14,
+        "relativeWidth": 0.38,
+        "relativeHeight": 0.68,
+        "enabled": true
+      }
+    ]
+  },
+  "pipeline": [
+    {
+      "step": "Normalize",
+      "mode": "Percentile",
+      "lowerPercentile": 1.0,
+      "upperPercentile": 99.0
+    },
+    {
+      "step": "Clahe",
+      "enabled": true,
+      "clipLimit": 2.0,
+      "tileGridSize": 8
+    },
+    {
+      "step": "Blur",
+      "type": "Gaussian",
+      "kernelSize": 5,
+      "sigma": 0.0
+    },
+    {
+      "step": "Threshold",
+      "mode": "Otsu",
+      "autoInvert": true
+    },
+    {
+      "step": "Morphology",
+      "openKernel": 3,
+      "closeKernel": 9,
+      "openIterations": 1,
+      "closeIterations": 1,
+      "fillHoles": true
+    },
+    {
+      "step": "CandidateScoring",
+      "minAreaFraction": 0.01,
+      "maxAreaFraction": 0.95,
+      "minSolidity": 0.40,
+      "minRectangularity": 0.25,
+      "weights": {
+        "area": 0.70,
+        "rectangularity": 1.05,
+        "solidity": 1.15,
+        "center": 0.75,
+        "edgeStrength": 0.55,
+        "presetFit": 1.15,
+        "tsvStructure": 0.30
+      }
+    },
+    {
+      "step": "ProjectionRefinement",
+      "enabled": true,
+      "occupancyThreshold": 0.35,
+      "maxShrinkFractionPerSide": 0.35
+    },
+    {
+      "step": "EdgeSnap",
+      "enabled": true,
+      "gradientMethod": "Sobel",
+      "searchBandWidth": 14,
+      "maxSnapDistance": 18,
+      "inwardOnly": true
+    }
+  ],
+  "confidencePolicy": {
+    "highConfidence": 0.78,
+    "mediumConfidence": 0.50,
+    "manualReviewBelow": 0.65,
+    "failBelow": 0.35,
+    "weights": {
+      "geometry": 0.45,
+      "edgeStrength": 0.20,
+      "rectangularity": 0.15,
+      "solidity": 0.10,
+      "batchConsistency": 0.10
+    }
+  },
+  "diagnosticsPolicy": {
+    "saveStagesByDefault": false,
+    "saveMetadataSidecar": true,
+    "lockModelPerBatch": true
+  }
+}

@@ -1,0 +1,29 @@
+Circular parenting fix
+=====================
+
+Problem
+-------
+The crash was caused by EnsurePreviewActionPanel() using btnAnalyzeImageColor.Parent as the host container.
+After the Designer-owned conversion, btnAnalyzeImageColor.Parent is _previewActionPanel. That made the method try to run:
+
+    _previewActionPanel.Controls.Add(_previewActionPanel)
+
+WinForms correctly rejects this with:
+
+    A circular control reference has been made. A control cannot be owned by or parented to itself.
+
+Fix
+---
+EnsurePreviewActionPanel() now treats _previewActionPanel as a Designer-owned control.
+It uses _previewActionPanel.Parent or grpPreview as the host, and it never creates or parents the panel through one of its child buttons.
+
+Design policy kept
+------------------
+- Preview action panel remains editable in Visual Studio Designer.
+- Analyze image button remains editable in Visual Studio Designer.
+- Runtime code only configures layout/styling and event state.
+- No runtime-only replacement button is created.
+
+Changed file
+------------
+MainForm.cs

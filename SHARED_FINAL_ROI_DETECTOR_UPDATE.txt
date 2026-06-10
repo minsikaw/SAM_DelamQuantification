@@ -1,0 +1,50 @@
+SHARED FINAL ROI DETECTOR UPDATE
+================================
+
+Goal
+----
+Make the sample bounding box/polygon used by the manual SAM color-delamination quantifier available to the detector test bench and the normal MainForm mask/ZGT result pipeline.
+
+What changed
+------------
+1. Added Services/SamFinalRoiDetector.cs
+   - This is now the shared entry point for final sample ROI detection.
+   - It calls the existing TsvCropper/SamSampleDetector pipeline.
+   - It returns the final refined SamDetectionResult after:
+       contour/fallback candidate selection
+       projection refinement
+       preset-window snap
+       inward edge snap
+       final padding
+       final sample polygon/mask extraction
+   - It can also save a final visual review overlay:
+       <base>_00_final_shared_roi_overlay.png
+
+2. Routed the manual color quantifier through SamFinalRoiDetector.
+   - ColorDelamQuantifier.DetectSampleForImage(...) now calls the shared service.
+
+3. Routed the detector test bench through SamFinalRoiDetector.
+   - SampleDetectorTestForm now calls the shared detector.
+   - The test bench now saves/displays the same final ROI overlay used by the color quantifier.
+   - The final ROI debug image appears in the final sample mask + TSV ROI stage.
+
+4. Routed MainForm result generation through SamFinalRoiDetector.
+   - ImageCombiner now calls the shared final detector for:
+       CreateAnnotatedComposite(...)
+       GetDelaminationStats(...)
+   - This means normal mask/ZGT result cards and the color-form analysis use the same sample ROI logic.
+
+5. Routed the ZGT auto-detection candidate evaluator through SamFinalRoiDetector.
+   - ZgtBatchConvertForm now uses the same final detector for Peak-to-Peak/AbsPeak detection-source candidate evaluation.
+
+Why the detector test bench seemed worse before
+-----------------------------------------------
+The test bench showed many intermediate debug stages. The manual color form visually emphasized the final refined ROI. The new overlay makes this explicit by showing the exact final shared ROI from SamDetectionResult.
+
+Important note
+--------------
+The underlying classical CV was already mostly shared through TsvCropper/SamSampleDetector, but the visual/debug pathways were inconsistent. This update makes the final ROI pathway explicit and shared, so future changes to the final sample detector should affect the color form, detector test bench and MainForm result generation consistently.
+
+Build note
+----------
+The environment used to patch this code does not have the dotnet SDK installed, so a local .NET build could not be run here. Open the solution in Visual Studio and build once to catch any environment-specific compile issues.

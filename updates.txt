@@ -1,0 +1,200 @@
+[2026-06-10 01:09:03 CEST] Modular CV model update architecture
+
+Goal
+- Refactor sample detection so the WinForms application can update the CV model by importing a validated JSON inspection recipe instead of changing detection code in every form.
+- Keep existing forms compatible by routing the old shared entry point through a new centralized service.
+
+Architecture changes
+- Added a versioned CV model manifest model:
+  - Models/CvModelManifest.cs
+  - Includes modelId, modelVersion, backendType, sampleType, parameters, optional unified preset geometry, acceptance policy, diagnostics policy, metadata, and config hash.
+- Added a centralized detection service:
+  - Services/CvModels/SampleDetectionRequest.cs
+  - Services/CvModels/SampleDetectionService.cs
+  - Services/CvModels/CvBackendFactory.cs
+  - Services/CvModels/ClassicalOpenCvDetectionBackend.cs
+  - Services/CvModels/CvBackendTypes.cs
+- Added model registry and project-level active model pointer:
+  - Services/CvModels/CvModelRegistry.cs
+  - Stores imported models under LocalApplicationData/RFGAN.SampleMapper/CvModels.
+  - Stores active model pointer in LocalApplicationData/RFGAN.SampleMapper/ProjectSettings.json.
+  - Supports model import, validation, activation, built-in fallback reset, and rollback.
+- Added schema/parameter validation:
+  - Services/CvModels/CvModelValidator.cs
+  - Validates backend support, sample type, confidence policy, thresholds, morphology kernels, geometry, TSV/special relative ROIs, and important numeric safety ranges.
+- Added detection audit metadata sidecar support:
+  - Services/CvModels/CvDetectionAuditWriter.cs
+  - Writes detection_audit.json when diagnostics/stage export is enabled.
+
+Detection workflow changes
+- Updated Services/SamFinalRoiDetector.cs to act as a compatibility facade.
+  - Existing forms can continue calling SamFinalRoiDetector.Detect(...).
+  - The call now delegates to SampleDetectionService.Default, which loads the active CV model and runs the selected backend.
+- Added CV model traceability fields to SamDetectionResult:
+  - ModelId
+  - ModelVersion
+  - ModelConfigHash
+  - ModelBackendType
+  - ModelConfigPath
+  - ActivePresetId
+  - ActivePresetName
+  - DetectionTimestamp
+  - ManualReviewRecommended
+- ClassicalOpenCvDetectionBackend runs the existing ParameterizedSampleDetectionRunner as the canonical parameterized model path.
+- Legacy TsvCropper fallback remains available inside the backend only as a safety fallback when the parameterized detector fails, and it marks the result as requiring manual review.
+
+User-facing model update workflow
+- Added a new Designer-owned CV Model Manager form:
+  - Forms/CvModelManagerForm.cs
+  - Forms/CvModelManagerForm.Designer.cs
+- CV Model Manager workflow:
+  1. Browse model JSON.
+  2. Validate schema/parameters.
+  3. Import validated model into the registry.
+  4. Select quick-test SAM image.
+  5. Run quick test using the pending imported model.
+  6. Show preview overlay with sample ROI, TSV ROI, confidence, model ID, model version.
+  7. Activate imported model after successful preview.
+  8. New detections use the active model via ProjectSettings.json.
+- Added access to CV Model Manager from CV Model Test Mode:
+  - Forms/CvModelTestModeForm.Designer.cs
+  - Forms/CvModelTestModeForm.cs
+- CV Model Test Mode now routes runs through SampleDetectionService using the active model; selected presets are applied as a temporary test-time override while preserving active model metadata.
+
+JSON model support
+- Added example model JSON:
+  - CvModelExamples/rfgan_sam_classical_model_example.json
+- Supported JSON patterns:
+  - Full CvModelManifest JSON.
+  - Existing UnifiedSampleDetectionPreset JSON imported as a model.
+  - Pipeline recipe JSON with top-level pipeline[] and geometry{} sections.
+- Supported pipeline recipe steps include:
+  - Normalize
+  - Clahe
+  - Blur
+  - Threshold / AdaptiveThreshold
+  - Morphology
+  - CandidateScoring
+  - ProjectionRefinement
+  - PresetSnap
+  - EdgeSnap
+
+Failure-analysis safety behavior
+- Imported models are not activated immediately.
+- Invalid models are blocked before installation/activation.
+- Activation writes a project-level active model pointer.
+- Previous models are retained for rollback.
+- Active model metadata is embedded in detection results.
+- Batch-time calls can use a LockedModel snapshot through SampleDetectionRequest to prevent model changes during a run.
+
+Verification notes
+- Static source inspection completed in this environment.
+- dotnet build could not be executed because the container does not have the dotnet SDK installed.
+- Recommended local verification in Visual Studio:
+  1. Clean solution.
+  2. Restore NuGet packages.
+  3. Build GaN_DataVisualization.csproj.
+  4. Open CV Model Test Mode.
+  5. Open CV Model Manager.
+  6. Import CvModelExamples/rfgan_sam_classical_model_example.json.
+  7. Validate, quick-test on one SAM image, activate, then rerun detection from MainForm/SampleDetectionReviewForm.
+
+---
+2026-06-10 01:30 Europe/Berlin — CV Studio streamlining and geometry-aware confidence update
+
+UI/navigation changes
+- Renamed the advanced MainForm entry point from "Detector test bench" to "CV Studio".
+- Kept CV Studio visible only after enabling "Show advanced tools".
+- Converted the existing sample detector test bench into a streamlined CV Studio workspace with these tabs:
+  - Test Image
+  - CV Model Designer
+  - CV Model Manager
+  - Batch Benchmark
+  - Diagnostics
+- Embedded the one-image CV model test workflow directly into the CV Studio "Test Image" tab.
+- Embedded CV Model Manager directly into the CV Studio "CV Model Manager" tab.
+- Renamed the old Calibration Studio tab to "CV Model Designer".
+- Renamed the old Batch diagnostics tab to "Batch Benchmark".
+- Added a Diagnostics tab with a direct action for opening the selected batch item in the detailed diagnostics viewer.
+- Hid the older nested "CV Model Manager" button inside CV Model Test Mode because manager access is now a first-class CV Studio tab.
+- Kept legacy forms/classes in place for compatibility rather than deleting them.
+
+CV Model Designer export changes
+- Changed the old "Save preset" button behavior to export a full CV model JSON package for CV Model Manager.
+- The exported JSON now contains:
+  - model metadata
+  - backend type
+  - sample type
+  - detection parameters
+  - sample geometry
+  - reference image dimensions
+  - normalized expected sample width/height
+  - TSV/special relative ROIs
+  - confidence policy
+  - diagnostics policy
+- The designer always creates a new model version using a timestamped designer version instead of overwriting the active model.
+- The designer validates the model before writing the JSON file.
+- The exported model JSON is intended to be imported, validated, quick-tested, and activated from CV Model Manager.
+
+Geometry and resolution handling
+- Added ExpectedWidthNorm and ExpectedHeightNorm to SampleGeometrySettings.
+- Model geometry can now store both pixel-space expected size and normalized expected size.
+- Normalized geometry is calculated as:
+  - expectedWidthNorm = expectedSampleWidthPx / referenceImageWidthPx
+  - expectedHeightNorm = expectedSampleHeightPx / referenceImageHeightPx
+- The CV model registry can parse top-level geometry fields:
+  - referenceImageWidthPx
+  - referenceImageHeightPx
+  - expectedSampleWidthPx
+  - expectedSampleHeightPx
+  - expectedSampleWidthNorm
+  - expectedSampleHeightNorm
+- This allows confidence scoring to remain meaningful when scan/image resolution varies.
+
+Confidence scoring changes
+- Added CvModelConfidenceWeights with default failure-analysis weights:
+  - geometry: 0.45
+  - edgeStrength: 0.20
+  - rectangularity: 0.15
+  - solidity: 0.10
+  - batchConsistency/stability: 0.10
+- Updated ClassicalOpenCvDetectionBackend so final confidence is now geometry-aware.
+- The geometry score compares detected width and detected height separately against the active model/preset geometry.
+- Area-only confidence is no longer the dominant sample-size confidence mechanism.
+- The backend now logs confidence breakdown warnings:
+  - geometry score
+  - width score
+  - height score
+  - edge score
+  - rectangularity score
+  - solidity score
+  - stability score
+  - expected normalized size
+  - detected normalized size
+- If the active model lacks complete normalized geometry, the backend falls back to parameter/pixel geometry and warns that fallback geometry scoring was used.
+
+CV Model Manager activation safety
+- Activation of imported models now requires a quick test for the exact pending imported model.
+- Activation of selected installed non-built-in models now also requires a quick test for that exact model.
+- Quick test results must pass the basic acceptance policy before activation.
+- Built-in fallback activation remains available by clearing the active imported model pointer.
+
+Example model update
+- Updated CvModelExamples/rfgan_sam_classical_model_example.json to include:
+  - reference image dimensions
+  - expected sample width/height in pixels
+  - expected sample width/height normalized to reference resolution
+  - confidencePolicy with geometry-dominant weights
+
+Verification notes
+- Static source inspection completed in this environment.
+- dotnet build could not be executed because the container does not have the dotnet SDK installed.
+- Recommended Visual Studio verification:
+  1. Clean solution.
+  2. Restore NuGet packages.
+  3. Build GaN_DataVisualization.csproj.
+  4. Enable Show advanced tools on MainForm.
+  5. Open CV Studio.
+  6. Use CV Model Designer to export a model JSON.
+  7. Use CV Model Manager to import, validate, quick-test, and activate that JSON.
+  8. Run Test Image and Batch Benchmark to confirm the active model is used consistently.

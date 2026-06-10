@@ -1,0 +1,51 @@
+Guided workflow and manual TSV quantification update
+===================================================
+
+Implemented a Designer-owned guided workflow layer:
+
+1. Always-visible workflow step bar in MainForm
+   - Data collection
+   - Image source
+   - Sample detection
+   - Defect quantification
+   - Review
+   - Export
+
+2. Designer-owned controls added to MainForm.Designer.cs
+   - workflowPanel
+   - workflowStepBar
+   - lblWorkflowInstruction
+   - btnNextRecommendedAction
+
+3. Added Designer-editable custom controls
+   - Forms/WorkflowGuidanceControls.cs
+   - WorkflowStepBar
+   - GlowPanel
+
+4. Yellow/amber/red attention guidance
+   - no project folder: red
+   - no raw image source: red
+   - no mask folder: amber/yellow, manual color quantification recommended
+   - no label folder: amber/yellow, labels optional warning
+   - next-action button directs user to the recommended step
+
+5. Workflow progress persistence
+   - saved under LocalAppData/RFGAN.SampleMapper/workflow_state.json
+   - restores project, selected image folder, label/mask folder, detection folder, ZGT raw folder, and latest output folder when possible
+
+6. ZGT parser now has a compact Designer-owned workflow bar.
+   - It guides input folder -> find ZGT files -> preview -> export.
+
+7. Manual color quantifier now has a Designer-owned workflow bar.
+
+8. Manual color quantifier now supports TSV ROI analysis
+   - Detected sample area
+   - Detected TSV area
+   - Manual ROI only
+   - Sample ∩ manual ROI
+   - TSV ∩ manual ROI
+
+9. Manual color result cards now include TSV values when TSV ROI exists.
+
+Important implementation note:
+All new UI instances are present in Designer files. Runtime code only updates state, text, colors, glow severity, and enabled/disabled status.
